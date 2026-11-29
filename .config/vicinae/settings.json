@@ -28,6 +28,24 @@
    },
    "favorites": [],
    "providers": {
+      "ai": {
+         "preferences": {
+            "providers": {
+               "opencode": {
+                  "type": "opencode",
+                  "fields": {}
+               }
+            },
+            "defaultModel": "opencode:openai/gpt-6-luna",
+            "instructions": "",
+            "enableTools": true
+         },
+         "entrypoints": {
+            "quick": {
+               "shortcut": "super+alt+SPACE"
+            }
+         }
+      },
       "applications": {
          "preferences": {
             "paths": [
@@ -37,14 +55,17 @@
             ]
          },
          "entrypoints": {
+            "dev.noctalia.luciole": {
+               "alias": "Files"
+            },
+            "io.github.pixdevsapps.Stet": {
+               "alias": "Text editor"
+            },
             "jconsole-java-openjdk": {
                "enabled": false
             },
             "jshell-java-openjdk": {
                "enabled": false
-            },
-            "org.skwir.skwir": {
-               "alias": "Files"
             }
          }
       },

@@ -13,7 +13,7 @@ image/jpeg=com.interversehq.qView.desktop;imv.desktop;
 image/png=com.interversehq.qView.desktop;
 
 [Default Applications]
-inode/directory=org.skwir.skwir.desktop
+inode/directory=dev.noctalia.luciole.desktop
 text/plain=org.gnome.TextEditor.desktop;
 x-scheme-handler/http=zen.desktop
 x-scheme-handler/https=zen.desktop
@@ -30,6 +30,5 @@ x-scheme-handler/discord=vesktop.desktop
 x-scheme-handler/opencode=ai.opencode.desktop.desktop
 image/jpeg=com.interversehq.qView.desktop;
 x-scheme-handler/t3code=com.t3tools.T3Code.desktop
-x-scheme-handler/superwhisper=superwhisper-url.desktop
 x-scheme-handler/codex=chatgpt.desktop
 image/png=com.interversehq.qView.desktop

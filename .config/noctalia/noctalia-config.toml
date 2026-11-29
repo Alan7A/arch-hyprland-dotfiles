@@ -12,7 +12,7 @@ shadow = false
 start = [ "control-center", "taskbar", "active_window" ]
 
     [[bar.default.capsule_group]]
-    fill = "surface_variant"
+    fill = "surface_container"
     id = "g1"
     members = [ "ram", "cpu" ]
     opacity = 1.0
@@ -79,7 +79,7 @@ widget_order = [ "lockscreen-login-box@DP-1", "lockscreen-widget-000000000000000
     type = "login_box"
 
         [lockscreen_widgets.widget."lockscreen-login-box@DP-1".settings]
-        background_color = "surface_variant"
+        background_color = "surface_container"
         background_opacity = 0.88
         background_radius = 12.0
         center_password_text = false
@@ -104,7 +104,7 @@ widget_order = [ "lockscreen-login-box@DP-1", "lockscreen-widget-000000000000000
     type = "login_box"
 
         [lockscreen_widgets.widget."lockscreen-login-box@Virtual-1".settings]
-        background_color = "surface_variant"
+        background_color = "surface_container"
         background_opacity = 0.88
         background_radius = 12.0
         input_opacity = 1.0
