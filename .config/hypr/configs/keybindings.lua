@@ -27,8 +27,8 @@ local function bind_exec(keys, command, description, flags)
 end
 
 hl.bind(mainMod .. " + Q", hl.dsp.window.close(), with_description("Close active window"))
-bind_exec(mainMod .. " + SHIFT + T", terminal, "Open terminal")
-bind_exec(mainMod .. " + T", "stet", "Open Stet")
+bind_exec(mainMod .. " + T", terminal, "Open terminal")
+bind_exec(mainMod .. " + SHIFT + T", "stet", "Open Stet")
 bind_exec(mainMod .. " + B", browser, "Open browser")
 bind_exec(mainMod .. " + V", editor, "Open editor")
 bind_exec(mainMod .. " + A", "gtk-launch t3code", "Open T3 Code")
