@@ -30,6 +30,7 @@ hl.bind(mainMod .. " + Q", hl.dsp.window.close(), with_description("Close active
 bind_exec(mainMod .. " + T", terminal, "Open terminal")
 bind_exec(mainMod .. " + B", browser, "Open browser")
 bind_exec(mainMod .. " + V", editor, "Open editor")
+bind_exec(mainMod .. " + A", "gtk-launch t3code", "Open T3 Code")
 bind_exec(mainMod .. " + W", discord, "Open Discord client")
 bind_exec(mainMod .. " + F", fileManager, "Open file manager")
 bind_exec(mainMod .. " + C", "gnome-calculator", "Open calculator")
