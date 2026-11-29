@@ -15,7 +15,7 @@ hl.on("hyprland.start", function()
   -- hl.exec_cmd("flatpak run com.github.wwmm.easyeffects --gapplication-service")
   hl.exec_cmd("hyprctl setcursor BreezeX-Light-hyprcursor 28")
   -- hl.exec_cmd("xrandr --output DP-1 --primary") - DEPRECATED
-  hl.exec_cmd("bongocat -c ~/.config/bongocat/bongocat.conf")
+  hl.exec_cmd("bongocat --watch-config -c ~/.config/bongocat/bongocat.conf")
   hl.exec_cmd("hyprpm reload")
 
   -- Use nwg-look to set these GNOME preferences.
