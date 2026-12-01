@@ -5,9 +5,11 @@
 hl.workspace_rule({ workspace = "3", monitor = "DP-1", default = true })
 hl.workspace_rule({ workspace = "2", layout = "scrolling" })
 
+hl.window_rule({ workspace = "special:tidal silent", match = { class = "^sone$" } })
+
 hl.on("workspace.created", function(workspace)
   if workspace.name == "special:tidal" and workspace.is_empty then
-    hl.exec_cmd("sone", { workspace = "special:tidal silent" })
+    hl.exec_cmd('pgrep -u "$USER" -x sone >/dev/null || exec sone')
   end
 end)
 
