@@ -5,6 +5,7 @@
     "on_primary": "#16161e",
     "secondary": "#bb9af7",
     "on_secondary": "#16161e",
+    "tertiary": "#9ece6a",
     "surface": "#1a1b26",
     "on_surface": "#c0caf5",
     "surface_variant": "#24283b",
@@ -34,8 +35,8 @@
       "light": "error"
     },
     "warning": {
-      "dark": "secondary",
-      "light": "secondary"
+      "dark": "tertiary",
+      "light": "tertiary"
     },
     "success": {
       "dark": "secondary",

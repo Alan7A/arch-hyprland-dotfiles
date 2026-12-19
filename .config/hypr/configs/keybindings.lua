@@ -5,7 +5,7 @@
 local terminal = "kitty"
 local fileManager = "kitty yazi"
 local menu = "vicinae toggle"
-local browser = "zen-browser"
+local browser = "ardia"  -- "zen-browser"
 local editor = "code"
 local discord = "vesktop"
 local thumbButton = "mouse:277"
@@ -104,9 +104,14 @@ hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("swayosd-client --brightness rais
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("swayosd-client --brightness lower"), with_description("Decrease brightness", { locked = true, repeating = true }))
 
 -- Screenshot
-bind_exec("PRINT", "omasnap --copy --save", "Take region screenshot and edit")
+bind_exec("PRINT", "omasnap --copy --save", "Take region screenshot and copy to clipboard")
+bind_exec(
+  "SHIFT_R + PRINT",
+  "omasnap --capture-fullscreen --save && noctalia msg notification-show \"Screenshot saved\" \"Full-screen screenshot captured\"",
+  "Take fullscreen screenshot"
+)
 bind_exec(
   mainMod .. " + PRINT",
-  "omasnap",
-  "Screenshot"
+  "omasnap --editor overlay",
+  "Take screenshot with screenshot and edit"
 )

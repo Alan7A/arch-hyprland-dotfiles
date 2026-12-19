@@ -119,7 +119,7 @@ export type DashboardApi = {
 	*  built-ins (git, disk). */
 	clearAllSections(): void;
 	/** Toggle the ambient auto-open behaviour for this session.
-	*  Equivalent to setting `plugins.dashboard.auto-open` in the
+	*  Equivalent to setting `plugins.dashboard.settings.auto_open` in the
 	*  user config, but scoped to the current process. */
 	setAutoOpen(enabled: boolean): void;
 	/** Refresh handlers for the built-in widgets that aren't
@@ -159,8 +159,8 @@ declare global {
 * (issue #1796). Search results stream in as the user types; arrow
 * keys navigate; Enter opens at the match location.
 *
-* Search backend is pluggable. The plugin ships three built-in
-* providers (ripgrep → git grep → grep) selected by priority on
+* Search backend is pluggable. The plugin ships five built-in
+* providers (git grep → ripgrep → ag → ack → grep) selected by priority on
 * each invocation; users and other plugins can register additional
 * providers via the exported plugin API:
 *
@@ -262,7 +262,7 @@ export interface LiveGrepProvider {
 	*  same name are both kept; only the higher-priority one is ever
 	*  selected unless it becomes unavailable. */
 	name: string;
-	/** Higher priority wins. Built-ins use 0/-1/-2; user-registered
+	/** Higher priority wins. Built-ins use 0 to -4; user-registered
 	*  providers default to 0 if omitted. */
 	priority?: number;
 	/** Cheap probe — typically `ctx.machine.run("foo", ["--version"],
@@ -335,6 +335,10 @@ export interface LiveSessionsApi {
 	/** Turn it on or off: saved to the user's config (as the Settings UI
 	*  would), then re-listed, so the dock's Menu can own the setting. */
 	setClaudeCloud(on: boolean): Promise<void>;
+	/** Whether the source for Claude sessions on this machine is on. */
+	claudeLocalEnabled(): boolean;
+	/** The same for that source. */
+	setClaudeLocal(on: boolean): Promise<void>;
 }
 declare global {
 	interface FreshPluginRegistry {
@@ -343,35 +347,13 @@ declare global {
 }
 
 // ── orchestrator ─────────────────────
+import type { OutsideOpen } from "./lib/open_outside.ts";
 import { type DiscoveryHost } from "./lib/discovery.ts";
 import { type LiveSession } from "./lib/live_sessions.ts";
-type AgentState = "working" | "blocked" | "done" | "idle" | "unknown";
-interface ExternalUpdate {
-	sessions: LiveSession[];
-	problems: string[];
-	problemsBySource?: Partial<Record<LiveSession["source"], string>>;
-	commands?: {
-		claude?: string;
-		codex?: string;
-	};
-}
-interface StateExplanation {
-	state: AgentState;
-	reasons: string[];
-	question: string | null;
-	rule: string | null;
-	outputAgeMs: number | null;
-	osc: boolean | null;
-	unseenWork: boolean;
-	recentLines: string[];
-	rules: {
-		version: number;
-		source: string;
-	};
-}
+import { type ExternalUpdate } from "./orchestrator/external.ts";
+import { type AgentState, type StateExplanation } from "./orchestrator/types.ts";
 export type WorkspaceIds = {
-	workspaceId: string;
-	windowId: number;
+	workspaceId: WindowId;
 	root: string;
 };
 export type AgentLaunchResult = WorkspaceIds & {
@@ -388,8 +370,7 @@ export type AgentLaunchResult = WorkspaceIds & {
 	error?: string;
 };
 export type WaitResult = {
-	workspaceId: string;
-	windowId: number;
+	workspaceId: WindowId;
 	state: AgentState;
 	elapsedMs: number;
 	timedOut: boolean;
@@ -455,28 +436,20 @@ export type NewWorkspaceOptions = LocalWorkspaceOptions | SshWorkspaceOptions;
 export type WorkspaceSummary = {
 	/** What kind of row this is — the dock lists three, and they are not
 	*  interchangeable:
-	*   * `"live"` — a real workspace with an editor window behind it. The
-	*     only kind with a usable `workspaceId` and a positive `windowId`.
+	*   * `"live"` — a real workspace with an editor window behind it.
 	*   * `"discovered"` — a worktree found on disk that has never been
-	*     opened. No window yet, so `workspaceId` is `""` and `windowId` is a
-	*     synthetic *negative* placeholder. `focusWorkspace` opens it.
+	*     opened. No window yet: its `workspaceId` names the row while it is
+	*     listed, and `focusWorkspace` opens it.
 	*   * `"pending"` — a workspace still being created (or one whose create
-	*     failed and is waiting for a retry). A local one owns a real window
-	*     and real ids from the moment it was asked for, so it can be
-	*     focused, renamed and filed like any workspace — only its
-	*     *contents* are still on their way. A remote one has no window
-	*     until its connect resolves: synthetic ids, and it cannot be
-	*     renamed or filed until it lands.
-	*  Branch on this rather than on the sign of `windowId`. */
+	*     failed and is waiting for a retry). It owns its window and its id
+	*     from the moment it was asked for, so it can be focused, renamed
+	*     and filed like any workspace — only its *contents* are still on
+	*     their way. */
 	kind: "live" | "discovered" | "pending";
-	/** Durable identity — survives editor restarts. Record this one. Empty
-	*  for a `discovered` row, and for a `pending` row that has no window
-	*  yet. */
-	workspaceId: string;
-	/** Per-process window id; valid only for this editor run. Negative for a
-	*  `discovered` row, and for a `pending` row with no window (see
-	*  `kind`). */
-	windowId: number;
+	/** Its window's id: the workspace's durable identity, the same after an
+	*  editor restart. Record this one. (A `discovered` row's names the row
+	*  only.) */
+	workspaceId: WindowId;
 	/** `true` for the one workspace the editor is focused on right now. */
 	active: boolean;
 	/** Dock folder this workspace is filed under (`listFolders()` reports the
@@ -557,10 +530,6 @@ export type DockFilterOptions = {
 	worktrees?: boolean;
 	/** Show workspaces with no edited files (the "show empty" checkbox). */
 	showEmpty?: boolean;
-	/** The modal picker's scope control: `"current"` foregrounds the active
-	*  window's project, `"all"` lists every project. The dock uses `project`
-	*  instead, so this only shows up when the picker is open. */
-	scope?: "current" | "all";
 };
 export type OrchestratorApi = DiscoveryHost & {
 	/** Replace the dock's external sessions group: Claude/Codex sessions open outside
@@ -593,18 +562,17 @@ export type OrchestratorApi = DiscoveryHost & {
 	listWorkspaces(): WorkspaceSummary[];
 	/** The open workspaces, top to bottom as the dock rows list them (folders
 	*  flattened) while the dock is up, and in the order it first saw them
-	*  otherwise: each one's `windowId` and its short name (a rename, else its
+	*  otherwise: each one's window id and its short name (a rename, else its
 	*  directory's name — a row's label without the terminal title). Universal
 	*  Search's "All workspaces" groups its results in this order. */
 	workspaceOrder(): {
-		windowId: number;
+		windowId: WindowId;
 		name: string;
 	}[];
-	/** One workspace — by `workspaceId`, `windowId` (or its decimal string),
-	*  or dock name — with the decision chain behind its `agentState`
+	/** One workspace — by `workspaceId` or dock name — with the decision chain behind its `agentState`
 	*  (`explain`: reasons, the question line and rule that matched, output
 	*  age, the rule set in force). `null` when there is no such workspace. */
-	getWorkspace(target: string | number): (WorkspaceSummary & {
+	getWorkspace(target: string): (WorkspaceSummary & {
 		explain: StateExplanation;
 	}) | null;
 	/** Block until the workspace's agent state is one of `until` (default:
@@ -612,37 +580,42 @@ export type OrchestratorApi = DiscoveryHost & {
 	*  `timedOut: true` after `timeoutMs` (default 5 minutes; 0 = no limit).
 	*  Throws for an unknown workspace. The synchronisation primitive a lead
 	*  agent needs to dispatch work and collect it. */
-	waitForState(target: string | number, options?: {
+	waitForState(target: string, options?: {
 		until?: AgentState | AgentState[];
 		timeoutMs?: number;
 		pollMs?: number;
 	}): Promise<WaitResult>;
-	/** Focus a workspace by its durable `workspaceId` (or its `windowId`) —
-	*  what `listWorkspaces()` reports.
+	/** Focus a workspace by its `workspaceId` — what `listWorkspaces()`
+	*  reports.
 	*
-	*  Use this rather than `editor.setActiveWindow(w.windowId)`. A workspace
-	*  discovered on disk but never activated has no window yet, and
-	*  `listWorkspaces()` reports a placeholder *negative* `windowId` for it,
-	*  which `setActiveWindow` rejects. This attaches a session at the worktree
-	*  first when that is what the row needs, so one call works for every row
-	*  the list returns.
+	*  Use this rather than `editor.setActiveWindow(w.workspaceId)`. A
+	*  workspace discovered on disk but never activated has no window yet,
+	*  which `setActiveWindow` cannot switch to. This attaches a session at
+	*  the worktree first when that is what the row needs, so one call works
+	*  for every row the list returns.
 	*
 	*  Resolves `true` once the workspace is active, `false` if no workspace
-	*  matches. */
-	focusWorkspace(target: string | number): Promise<boolean>;
+	*  matches.
+	*
+	*  `asJump` counts the switch as a jump to attention, so
+	*  **Orchestrator: Jump Back** returns to the workspace you were in (the
+	*  Workboard's Next Waiting Agent does this). */
+	focusWorkspace(target: string, options?: {
+		asJump?: boolean;
+	}): Promise<boolean>;
 	/** Rename a workspace — the dock's "Rename…". Omit `name` (or pass an
 	*  empty one) to clear the manual name and let the auto-name (the
 	*  terminal's title) or the host label take back over.
 	*
 	*  Throws for a workspace still being created — it has no durable
 	*  identity to hang a name on yet. */
-	renameWorkspace(target: string | number, name?: string): boolean;
+	renameWorkspace(target: string, name?: string): boolean;
 	/** File a workspace under a dock folder — the dock's "Move to Folder…".
 	*  `null` moves it back to the top level.
 	*
 	*  Throws on an unknown `folderId`, and for a workspace still being
 	*  created. */
-	moveWorkspace(target: string | number, folderId: string | null): boolean;
+	moveWorkspace(target: string, folderId: string | null): boolean;
 	/** Every dock folder, parents before children, siblings in the order the
 	*  dock shows them. */
 	listFolders(): FolderSummary[];
@@ -661,21 +634,21 @@ export type OrchestratorApi = DiscoveryHost & {
 	*  an agent that ignores it) and leave the workspace in place.
 	*
 	*  Throws for a workspace with no agent terminal to signal. */
-	stopWorkspace(target: string | number): boolean;
+	stopWorkspace(target: string): boolean;
 	/** Stop the workspace and move its worktree to the archive, recording it
 	*  in the archive manifest so it can be recovered later. Resolves once the
 	*  move has finished.
 	*
 	*  Throws if the workspace cannot be archived, or if the archive fails. */
-	archiveWorkspace(target: string | number): Promise<boolean>;
+	archiveWorkspace(target: string): Promise<boolean>;
 	/** Forget the workspace, removing its worktree when it owns one outright.
 	*  Resolves once the removal has finished.
 	*
 	*  Throws if the workspace cannot be deleted, or if the delete fails. */
-	deleteWorkspace(target: string | number): Promise<boolean>;
+	deleteWorkspace(target: string): Promise<boolean>;
 	/** Every archived workspace on this machine, across every repo, newest
 	*  first. */
-	listArchived(): ArchivedWorkspace[];
+	listArchived(): Promise<ArchivedWorkspace[]>;
 	/** Put an archived workspace back where it came from: its worktree returns
 	*  to `originalRoot` and its archive entry is dropped. `target` is the
 	*  `archivedRoot` (or the `name`) that `listArchived()` reports.
@@ -701,13 +674,22 @@ export type OrchestratorApi = DiscoveryHost & {
 	*  session's page, or start teleporting it (the checkout is asked for).
 	*  Resolves `false` when no session has that key. */
 	openExternalSession(key: string): Promise<boolean>;
+	/** What `openExternalSession(key)` does when it shows nothing in the
+	*  editor: where it opens (`"your browser"` for a Codex Cloud task's page,
+	*  `"Claude Desktop"`), the URL, and the exact programs it runs (argv).
+	*  Null when it opens in the editor, or for an unknown key. A caller
+	*  covering the editor (the Workboard) shows this and asks first, and
+	*  stays up for those. */
+	externalSessionOpensOutside(key: string): (OutsideOpen & {
+		url: string;
+		commands: string[][];
+	}) | null;
 };
 declare global {
 	interface FreshPluginRegistry {
 		orchestrator: OrchestratorApi;
 	}
 }
-export {};
 
 // ── vi_mode ─────────────────────
 export type ViModeApi = {
