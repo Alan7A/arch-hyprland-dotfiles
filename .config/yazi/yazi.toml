@@ -23,7 +23,7 @@ extract = [
 	{ run = 'ya pub extract --list %s', desc = "Extract here", for = "unix" },
 ]
 image = [
-	{ run = 'imv %s', desc = "imv", orphan = true, for = "unix" },
+	{ run = 'hypriv %s', desc = "hypriv", orphan = true, for = "unix" },
 ]
 play = [
 	{ run = 'mpv --force-window %s', orphan = true, for = "unix" },

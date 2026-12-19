@@ -37,6 +37,7 @@ hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 
 -- Settings
 hl.env("HYPRSHOT_DIR", home .. "/Pictures/Screenshots")
+hl.env("OMASNAP_OCR_LANGS", "eng+spa")
 
 hl.config({
   cursor = {

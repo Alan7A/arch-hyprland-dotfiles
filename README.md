@@ -27,8 +27,10 @@ My personal Arch Linux + Hyprland setup. This repository contains my versioned d
 | **Terminal & Shell** | `kitty`, `zsh`, `oh-my-zsh`, `fresh-editor-bin`, `paru`, `quickshell`, `noctalia-shell` |
 | **Application Launcher** | `vicinae` |
 | **File Managers** | `luciole-git` (default), `yazi` (Super+F in Kitty) |
+| **Image Viewer** | `hypriv` (default) |
 | **System Utilities** | [omasnap](https://github.com/tobi/omasnap), `fastfetch`, `playerctl`, `solaar`, `kdeconnect`, `nautilus-admin-gtk4`, `nautilus-image-converter`, `nautilus-open-any-terminal`  |
 | **Appearance** | `breezex-cursor-theme`, `numix-circle-icon-theme-git`, `ttf-fira-sans`, `gtk-engine-murrine`, `nwg-look`, `qt5-wayland`, `ttf-cascadia-mono-nerd`  |
+| **OCR** | `tesseract` with languages `tesseract-data-eng`, `tesseract-data-spa` |
 | **Miscellaneous** | `stow` |    
 
 ### Flatpak
@@ -86,6 +88,9 @@ paru -S --noconfirm \
   cava \
   topgrade \
   omasnap-bin \
+  tesseract \
+  tesseract-data-eng \
+  tesseract-data-spa \
 
 # Programs
 paru -S --noconfirm \
@@ -97,6 +102,7 @@ paru -S --noconfirm \
   vesktop-bin \
   obsidian-bin \
   mpv \
+  hypriv \
 
 # Appearance
 paru -S --noconfirm \
@@ -153,6 +159,51 @@ git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "${ZSH_CUSTOM:-
 git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
 # zsh-syntax-highlighting
 git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
+```
+
+### 7. Set Luciole as the default file manager and file picker
+
+#### Default file manager
+
+Stow applies the `inode/directory` association from [`.config/mimeapps.list`](.config/mimeapps.list). To set the association manually and verify it, run the following commands.
+
+```sh
+xdg-mime default dev.noctalia.luciole.desktop inode/directory
+xdg-mime query default inode/directory
+```
+
+The query should return `dev.noctalia.luciole.desktop`.
+
+#### Default file picker on Hyprland
+
+Install the portal frontend and the Hyprland and GTK backends. Luciole provides its own FileChooser backend.
+
+```sh
+sudo pacman -S --needed xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+```
+
+Copy the packaged Hyprland portal configuration if you do not already have a user copy.
+
+```sh
+portal_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal"
+mkdir -p "$portal_config_dir"
+if [ ! -e "$portal_config_dir/hyprland-portals.conf" ]; then
+  cp /usr/share/xdg-desktop-portal/hyprland-portals.conf "$portal_config_dir/"
+fi
+```
+
+In `hyprland-portals.conf`, add or update `org.freedesktop.impl.portal.FileChooser` under `[preferred]`. Keep the existing `default` and any other entries. The standard Hyprland configuration with Luciole first and GTK as a fallback looks like this.
+
+```ini
+[preferred]
+default=hyprland;gtk
+org.freedesktop.impl.portal.FileChooser=luciole;gtk
+```
+
+Reload the portal, then restart an application that uses the FileChooser portal and try its Open or Save dialog. See the [Luciole file picker documentation](https://docs.noctalia.dev/luciole/file-picker/).
+
+```sh
+systemctl --user restart xdg-desktop-portal.service
 ```
 
 ### Troubleshooting
