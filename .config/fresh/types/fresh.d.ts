@@ -102,6 +102,224 @@ interface MouseClickHookArgs {
 */
 interface FreshPluginRegistry {}
 /**
+* A face a paragraph's text is set in: the first of `families` that is
+* installed, at `weight` (400 regular, 700 bold) and slant; characters it
+* has no glyph for in the next family that has, then in any installed
+* font that has. `features` are OpenType features on for it, by tag
+* (`"smcp"` for small capitals).
+*/
+type TypesetStyle = {
+	families: Array<string>;
+	weight?: number;
+	italic?: boolean;
+	features?: Array<string>;
+};
+/**
+* Text in one of the request's styles.
+*/
+type TypesetSpan = {
+	text: string;
+	style: string;
+};
+/**
+* A paragraph to measure: its spans, its language (a two-letter code:
+* which words hyphenate, and where), its direction (`"ltr"`, `"rtl"`, or
+* `""` for its first strong letter's), and whether its words are
+* hyphenated at all.
+*/
+type TypesetParagraph = {
+	spans: Array<TypesetSpan>;
+	lang?: string;
+	dir?: string;
+	hyphenate?: boolean;
+};
+/**
+* `typesetMeasure`'s request: the styles its paragraphs name, the
+* paragraphs, and images whose size in pixels is wanted (`data:` URLs or
+* files on this computer).
+*/
+type TypesetMeasureRequest = {
+	styles: Record<string, TypesetStyle>;
+	paragraphs: Array<TypesetParagraph>;
+	images?: Array<string>;
+};
+/**
+* A shaped piece of a paragraph: one font, one direction level, one span
+* (`span`, its index in the paragraph). `glyphs` are in the order they are
+* drawn, left to right. `hyphen` is the hyphen's glyph in this font and its
+* advance (ems).
+*/
+type TypesetRun = {
+	font: number;
+	span: number;
+	level: number;
+	text: string;
+	glyphs: Array<[number, number, number, number, number]>;
+	hyphen: [number, number];
+};
+/**
+* What lies between two places a line may break: its runs, the white space
+* after it (its advance in ems of the last run's font, 0 for none, and its
+* direction level), where it may be hyphenated (a run's index and a byte in
+* that run's text), and whether a line must break after it.
+*/
+type TypesetSegment = {
+	runs: Array<TypesetRun>;
+	space: number;
+	spaceLevel: number;
+	hyphens: Array<[number, number]>;
+	hard: boolean;
+};
+/**
+* A measured paragraph: whether it reads right to left, and its segments.
+*/
+type TypesetMeasuredParagraph = {
+	rtl: boolean;
+	segments: Array<TypesetSegment>;
+};
+/**
+* A font a run is set in, by its index: its name, and its ascent, descent
+* (negative), capital and lower-case heights, in ems; and whether its
+* glyphs are all as wide.
+*/
+type TypesetFont = {
+	name: string;
+	ascent: number;
+	descent: number;
+	capHeight: number;
+	xHeight: number;
+	monospace: boolean;
+};
+/**
+* An image's size in pixels.
+*/
+type TypesetImageSize = {
+	width: number;
+	height: number;
+};
+/**
+* `typesetMeasure`'s answer: the paragraphs measured, every font a run
+* names so far, and each image's size (`null`: it could not be read).
+*/
+type TypesetMeasureResult = {
+	paragraphs: Array<TypesetMeasuredParagraph>;
+	fonts: Array<TypesetFont>;
+	images: Array<TypesetImageSize | null>;
+};
+/**
+* Something drawn on a page.
+*/
+type TypesetItem = {
+	"t": "glyphs";
+	font: number;
+	size: number;
+	x: number;
+	y: number;
+	color: string;
+	text: string;
+	end?: number;
+	glyphs: Array<[number, number, number, number, number]>;
+} | {
+	"t": "rect";
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	color: string;
+} | {
+	"t": "image";
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	image: number;
+} | {
+	"t": "link";
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	href: string;
+} | {
+	"t": "anchor";
+	name: string;
+	y: number;
+};
+/**
+* A page: its size, and what is drawn on it, in order.
+*/
+type TypesetPage = {
+	width: number;
+	height: number;
+	items: Array<TypesetItem>;
+};
+/**
+* An entry of the PDF's outline (its bookmarks): a heading's text, its
+* level (1 the top), and where it is (a page, counted from 0, and `y`
+* down it).
+*/
+type TypesetOutlineEntry = {
+	title: string;
+	level: number;
+	page: number;
+	y: number;
+};
+/**
+* A picture of one page for the preview: page `page` (from 0), `width`
+* pixels wide, written as a PNG to `path` on this computer.
+*/
+type TypesetPreview = {
+	page: number;
+	width: number;
+	path: string;
+};
+/**
+* `typesetRender`'s request: the pages; whether to write them as a PDF;
+* a picture of one; the PDF's title, author and language, and outline;
+* and the images `image` items name, by index (`data:` URLs or files on
+* this computer).
+*/
+type TypesetRenderRequest = {
+	pages: Array<TypesetPage>;
+	pdf?: boolean;
+	preview?: TypesetPreview;
+	title?: string;
+	author?: string;
+	lang?: string;
+	outline?: Array<TypesetOutlineEntry>;
+	images?: Array<string>;
+};
+/**
+* `typesetRender`'s answer: the PDF, base64 (with `pdf`), and the number
+* of pages.
+*/
+type TypesetRenderResult = {
+	pdf?: string;
+	pages: number;
+};
+/**
+* A font family the typesetter can set text in.
+*/
+type TypesetFamily = {
+	name: string;
+	/**
+	* Its faces are fixed-width.
+	*/
+	monospace: boolean;
+};
+/**
+* `typesetFonts`'s answer: the families installed, by name, and the
+* folder of Fresh's own fonts (fonts put there are found as installed
+* ones are, on the next call); and whether this build has the typesetter
+* at all (without it, a page can't be measured or rendered: no PDF, no
+* preview).
+*/
+type TypesetFontList = {
+	families: Array<TypesetFamily>;
+	dir: string;
+	typesetter: boolean;
+};
+/**
 * A window's id: the durable identity (`ws-…`) of its workspace — a
 * project-rooted unit of editor state (file tree, language servers,
 * splits, buffers) the user switches between as a whole. It is unique
@@ -444,6 +662,53 @@ type ScreenSize = {
 	height: number;
 };
 /**
+* One screen row of a split, as the editor drew it.
+*/
+type RenderedRow = {
+	/**
+	* The row's cells, left to right, gutter included: always `width` of
+	* them.
+	*/
+	cells: Array<RenderedCell>;
+	/**
+	* Byte offset of the first buffer character drawn on this row, or
+	* `null` when the row shows no buffer text (past the end of the
+	* buffer, an empty line's filler, or a line a plugin inserted).
+	*/
+	sourceByte: number | null;
+};
+/**
+* One screen cell of a split, as the editor drew it.
+*/
+type RenderedCell = {
+	/**
+	* The character drawn in the cell. A double-width character is in the
+	* first of its two cells; the second cell's `ch` is `""`. Hidden text
+	* reads as `" "`, as it shows.
+	*/
+	ch: string;
+	/**
+	* The colour the character is shown in, or `null` for the terminal's
+	* default (with reverse video, its default *background*). Reverse video
+	* is already applied. Colours are the theme's: palette colours as the
+	* standard xterm values, and true colours as they are, even when the
+	* terminal can only show the nearest of 256 or 16 colours, or uses a
+	* palette of its own.
+	*/
+	fg: [number, number, number] | null;
+	/**
+	* The cell's background colour, or `null` for the terminal's default
+	* (with reverse video, its default *foreground*); the same rules as
+	* `fg`.
+	*/
+	bg: [number, number, number] | null;
+	bold: boolean;
+	italic: boolean;
+	underline: boolean;
+	dim: boolean;
+	strikethrough: boolean;
+};
+/**
 * The latest release's notes. Returned by `editor.releaseNotes()`.
 */
 type ReleaseNotes = {
@@ -752,6 +1017,8 @@ type ViewTokenWireKind = {
 	"Text": string;
 } | "Newline" | "Space" | "Break" | {
 	"BinaryByte": number;
+} | {
+	"Marker": string;
 };
 /**
 * Color carried by a `ViewTokenStyle`. Untagged so JSON plugins can
@@ -1158,6 +1425,19 @@ type ActionPopupOptions = {
 	* notifications like install help raised from a status-bar click.
 	*/
 	buffer_id?: number;
+	/**
+	* Whether the popup takes the keyboard when it is shown (default
+	* true). Pass false for a popup that comes up by itself, such as a
+	* notice: typing goes on to where it went, Esc closes it, and the
+	* popup-focus key (Alt+T by default, shown in its title) gives it the
+	* keyboard.
+	*/
+	focus?: boolean;
+	/**
+	* The popup's width in columns, its frame included (the screen's
+	* width at most). Omitted, it is 60. The message wraps to fit.
+	*/
+	width?: number;
 };
 /**
 * One answer in a `showConfirm` dialog.
@@ -1651,6 +1931,11 @@ type TerminalScreen = {
 	*/
 	lines: Array<string>;
 	/**
+	* The same lines in their colors: styles as SGR escape codes, as the
+	* backing file holds its lines
+	*/
+	styled: Array<string>;
+	/**
 	* The terminal's backing file (in `getTerminalDir()`), or "" when it
 	* has none. A checkpoint leaves the screen there too, after the
 	* scrollback, until the next one replaces it.
@@ -1944,6 +2229,18 @@ type CreateTerminalOptions = {
 	* describe a boundary that isn't there.
 	*/
 	allowScript?: boolean;
+	/**
+	* Run the terminal on this computer — where the editor runs, and
+	* where `spawnHostProcess` runs — instead of where the window's files
+	* are. A window attached to an SSH host or a container otherwise opens
+	* its terminals there. `true` starts the user's local shell (or
+	* `command`) on this computer, in `cwd` when given, else in the
+	* window's folder if it exists here, else in the home directory. Such
+	* a terminal is not saved with the workspace: restoring it would put
+	* it back on the window's authority. `false` (the default) keeps the
+	* window's authority.
+	*/
+	local?: boolean;
 };
 /**
 * Information about a cursor in the editor: its position, its line, and
@@ -2463,6 +2760,10 @@ type WidgetSpec = {
 	justifyEnd: boolean;
 } | {
 	"kind": "col";
+	children: Array<WidgetSpec>;
+	key?: string | null;
+} | {
+	"kind": "scroll";
 	children: Array<WidgetSpec>;
 	key?: string | null;
 } | {
@@ -3148,6 +3449,15 @@ type WidgetSpec = {
 	* under it. Defaults to `false`.
 	*/
 	combo: boolean;
+	/**
+	* Which end of a single-line value too long for its field an
+	* unfocused field shows. `head` keeps the value's end and marks the
+	* cut at its start (`…/doc/notes.html`): for a path, whose last
+	* component is the part worth seeing. Otherwise the field shows the
+	* value's start. A focused field's window follows its caret either
+	* way.
+	*/
+	elide: Elide;
 	key?: string | null;
 } | {
 	"kind": "labeledSection";
@@ -3207,6 +3517,21 @@ type WidgetSpec = {
 	*/
 	rows: number;
 	key?: string | null;
+} | {
+	"kind": "image";
+	/**
+	* The picture's handle.
+	*/
+	handle: number;
+	/**
+	* Number of rows the widget occupies.
+	*/
+	rows: number;
+	key?: string | null;
+	/**
+	* A Tab stop (with a `key`). Defaults to false.
+	*/
+	focusable?: boolean;
 } | {
 	"kind": "label";
 	text: string;
@@ -3567,6 +3892,11 @@ type AuthorityPayload = {
 	spawner: AuthoritySpawner;
 	terminal_wrapper: AuthorityTerminalWrapper;
 	display_label?: string;
+	/**
+	* What a terminal's tab calls where this authority's shells run, shorter
+	* than `display_label` (a dev container's `name`). Omitted: the label.
+	*/
+	place_name?: string;
 	/**
 	* Optional host↔remote workspace path mapping. The dev-container
 	* authority sets both roots (editor.getCwd() on host;
@@ -3999,6 +4329,13 @@ type DocumentLine = {
 	* shown then, to edit).
 	*/
 	drawing?: DocumentDrawing;
+	/**
+	* On a code block's opening line: what a program that checks the
+	* block (a compiler, a proof checker) reported, shown under the block,
+	* which stays code. Its title names the program (`"lean"`); its rows
+	* are what the program printed and its verdict.
+	*/
+	report?: DocumentDrawing;
 };
 /**
 * A plugin's edit rules for some languages; see `registerEditRules`.
@@ -4098,6 +4435,18 @@ type LanguagePackConfig = {
 	* not compile is refused with an error naming it.
 	*/
 	editRules?: Array<EditRule>;
+	/**
+	* File extensions that open in this language (e.g. `["toml"]`), as a
+	* language pack's grammar claims them. The registered config replaces
+	* the language's whole entry, so a pack passes these again, or its
+	* files stop being detected as this language.
+	*/
+	extensions?: Array<string>;
+	/**
+	* Exact file names or path globs that open in this language
+	* (e.g. `["nginx.conf"]`).
+	*/
+	filenames?: Array<string>;
 };
 /**
 * One hunk from `computeLineDiff`: a maximal run of differing lines.
@@ -4220,6 +4569,48 @@ type RemoteIndicatorStatePayload = {
 } | {
 	kind: "disconnected";
 	label?: string | null;
+};
+/**
+* A split's text area exactly as it is on screen: the gutter and the rows
+* the editor drew, after line wrapping, folding, tab expansion,
+* horizontal scrolling, concealment and theming. Returned by
+* `editor.getRenderedRows()`.
+*
+* Each row is laid out as `gutterStart` cells of blank page margin (only
+* in compose mode, where the page is centred), then `gutterWidth` cells
+* of gutter, then the text.
+*/
+type RenderedPane = {
+	/**
+	* The split these rows belong to.
+	*/
+	splitId: number;
+	/**
+	* The buffer the split was showing.
+	*/
+	bufferId: number;
+	/**
+	* Width of the text area in cells, gutter included (scrollbars are not).
+	*/
+	width: number;
+	/**
+	* Height of the text area in rows.
+	*/
+	height: number;
+	/**
+	* Where the gutter starts in each row: `0`, except in compose mode,
+	* where the cells before it are the blank margin around the page.
+	*/
+	gutterStart: number;
+	/**
+	* How many cells the gutter takes (line numbers, fold and diagnostic
+	* markers, separator). The text starts at `gutterStart + gutterWidth`.
+	*/
+	gutterWidth: number;
+	/**
+	* The rows, top to bottom: always `height` of them.
+	*/
+	rows: Array<RenderedRow>;
 };
 /**
 * One marker painted on a split's vertical scrollbar track, at a position
@@ -4511,6 +4902,12 @@ interface FreshConfig {
 }
 declare namespace FreshConfig {
 	/**
+	* Who puts right-to-left and mixed text in display order.
+	*
+	* Default: `"auto"`
+	*/
+type BidiReordering = "auto" | "editor" | "terminal";
+	/**
 	* Which clipboard methods copy/paste uses, tried in order: OSC 52 (modern
 	* terminals like Kitty, WezTerm), the system clipboard (X11/Wayland), then an
 	* internal clipboard. Disable a method if it hangs (e.g. PuTTY, some SSH setups).
@@ -4796,7 +5193,8 @@ interface EditorConfig {
 		show_horizontal_scrollbar?: boolean;
 		/**
 		* Show vim-style `~` markers on empty lines past the end of the file.
-		* Default: true
+		* The theme can also turn them off (`chrome.show_tilde`); most built-in
+		* themes do. Default: true
 		*
 		* Default: `true`
 		*/
@@ -4840,6 +5238,19 @@ interface EditorConfig {
 		*/
 		cursor_style?: CursorStyle;
 		/**
+		* Who puts right-to-left text (Hebrew, Arabic) and mixed lines in
+		* display order. `auto` (default): Fresh does, and turns off the
+		* terminal's own reordering where it would undo Fresh's (mlterm,
+		* Konsole), finding the terminal by its environment or, over SSH, by
+		* asking it (XTVERSION). `editor`: Fresh does, and only asks the
+		* terminal in the standard way to show rows as written. `terminal`:
+		* Fresh leaves rows in logical order for a terminal that reorders them
+		* itself (in the GUI, bidi is then off). View > Bidirectional Text.
+		*
+		* Default: `"auto"`
+		*/
+		bidi_reordering?: BidiReordering;
+		/**
 		* Draw vertical lines at these columns, e.g. [80, 120]. Default: none.
 		* Columns count screen cells from 1, so tabs and wide characters (CJK, emoji)
 		* can differ from the status bar's column.
@@ -4868,10 +5279,12 @@ interface EditorConfig {
 		rainbow_indentation?: boolean;
 		/**
 		* Draw images in buffers with an external program that shows pictures
-		* in kitty (by default `kitten icat`): an image on a line of its own in
-		* Markdown compose view, and an image file opened as its picture. Off:
-		* no program is run, the Markdown line names the image, and image files
-		* open as their bytes. Images that programs in terminals show are not
+		* in kitty (by default `kitten icat`) where the editor can't read them
+		* itself (it reads PNG, GIF, JPEG, WebP and BMP, which need no
+		* program): an image on a line of its own in Markdown compose view, and
+		* an image file opened as its picture. Off: no program is run, the
+		* Markdown line names an image it can't read, and such image files open
+		* as their bytes. Images that programs in terminals show are not
 		* affected (`terminal.kitty_graphics`). Off by default: it runs a
 		* program on files a document points to. Default: false
 		*
@@ -5666,7 +6079,7 @@ type LineEndingOption = "lf" | "crlf" | "cr";
 	/**
 	* UI locale (language). Use null for auto-detection from environment.
 	*/
-type LocaleOptions = null | "bg" | "cs" | "de" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "pt-BR" | "ru" | "th" | "uk" | "vi" | "zh-CN";
+type LocaleOptions = null | "ar" | "bg" | "cs" | "de" | "en" | "es" | "fr" | "he" | "it" | "ja" | "ko" | "pt-BR" | "ru" | "th" | "uk" | "vi" | "zh-CN";
 	/**
 	* Language server feature, for routing features to servers when a language has
 	* several. "Merged" features combine results from all servers; "exclusive" ones use the first.
@@ -5991,7 +6404,8 @@ interface TerminalConfig {
 		* How images that programs show with the kitty graphics protocol are
 		* drawn. `auto` (default) picks by terminal: kitty graphics in kitty,
 		* Ghostty and WezTerm, sixel in foot, Windows Terminal, iTerm2 and
-		* Konsole, half blocks elsewhere.
+		* Konsole. Any other terminal is asked which of the two it draws, and
+		* half blocks are used where it draws neither.
 		*
 		* Default: `"auto"`
 		*/
@@ -6366,12 +6780,48 @@ interface EditorAPI {
 	*/
 	getViewport(): ViewportInfo | null;
 	/**
+	* A split's text area exactly as it is on screen: every cell of every
+	* row, gutter included, with its character and colours, plus the
+	* buffer byte each row starts at.
+	* 
+	* This is the editor's own drawing, after line wrapping, folding, tab
+	* expansion, horizontal scrolling, concealment and the theme, so a
+	* plugin that wants to copy or animate what the user sees never has to
+	* re-create any of that. The promise resolves after the next frame is
+	* drawn, so a command run from the command palette gets the pane
+	* without the palette over it; it waits for as long as the editor does
+	* not draw. It is the whole picture on screen at that moment: a popup
+	* or hover on top of the split, the dimming of other splits while a
+	* terminal has the keyboard, and the frames of a tab-switch slide are
+	* all part of it.
+	* 
+	* Meant for an occasional snapshot (when a command starts), not for
+	* every frame: each call describes every cell of the split.
+	* 
+	* Resolves to `null` when the split is not drawn in the active window
+	* (hidden behind a maximized split), or not drawn as buffer text (a
+	* side-by-side diff view, or a widget panel a plugin draws). A buffer
+	* group's panels are drawn as text and are answered; with no `splitId`,
+	* the focused panel is the one read.
+	* 
+	* @param splitId - The split to read; omitted or `null` reads the active split (in a focused buffer group, its focused panel)
+	*/
+	getRenderedRows(splitId?: number | null): Promise<RenderedPane | null>;
+	/**
 	* Total terminal dimensions in cells. Unlike `getViewport()`
 	* (which reports the active split, shrunk by any vertical
 	* split layout), this reflects the full terminal — what a
 	* floating overlay sized by `heightPct` actually gets.
 	*/
 	getScreenSize(): ScreenSize;
+	/**
+	* Whether the terminal Fresh runs in shows pictures in pixels (kitty
+	* graphics, or sixel), rather than as colored half blocks, which give a
+	* cell two pixels: too few for text or fine lines. A plugin can show
+	* something else where a picture would not read, such as a text
+	* rendering of it.
+	*/
+	terminalDrawsPixels(): boolean;
 	/**
 	* List every split with its active buffer and viewport.
 	* 
@@ -6719,6 +7169,14 @@ interface EditorAPI {
 	*/
 	workspaceTrustLevel(): string;
 	/**
+	* Whether the Workspace Trust level is one the user chose (the trust
+	* dialog or a trust command) rather than one Fresh picked by itself — a
+	* folder with no project files is trusted silently. A plugin that runs
+	* a document's own code (not the project's tooling) should wait for a
+	* chosen `"trusted"`.
+	*/
+	workspaceTrustChosen(): boolean;
+	/**
 	* Whether an environment is currently active (set via `editor.setEnv`).
 	* Lets the env-manager plugin
 	* reflect activation and re-establish its file watch after the restart
@@ -6917,6 +7375,13 @@ interface EditorAPI {
 	*/
 	readFile(path: string | LocalPath | WindowPath | AuthorityPath): string | null;
 	/**
+	* Read a file's bytes from the path's filesystem, as base64 (standard
+	* alphabet, padded): how a plugin takes a binary file, a picture a
+	* program drew, into a document it writes (a `data:` URL in an HTML
+	* export). Returns `null` if the file does not exist or cannot be read.
+	*/
+	readFileBase64(path: string | LocalPath | WindowPath | AuthorityPath): string | null;
+	/**
 	* Write file contents to a NEW file on the path's filesystem. Parent
 	* directories are created as needed. Returns false if the path already
 	* exists — use `replaceFile` to replace a file deliberately.
@@ -6944,6 +7409,19 @@ interface EditorAPI {
 	* awaiting the editor's answer costs nothing.
 	*/
 	replaceFile(path: string | LocalPath | WindowPath | AuthorityPath, content: string): boolean;
+	/**
+	* Replace a file with bytes given as base64 (standard alphabet,
+	* padded), as `replaceFile` does with text: atomically, so a reader
+	* sees the old file or the new one. How a plugin puts a binary file it
+	* made in a directory of its own (`scratchCreate`), a PDF a program
+	* printed, where the user asked for it. Returns false if `base64` is
+	* not base64 or the file cannot be written.
+	* 
+	* The web client answers with a promise of the same value (its files
+	* are the workspace server's), so a plugin that runs there awaits it;
+	* awaiting the editor's answer costs nothing.
+	*/
+	replaceFileBase64(path: string | LocalPath | WindowPath | AuthorityPath, base64: string): boolean;
 	/**
 	* Read directory contents (returns array of {name, is_file, is_dir})
 	* 
@@ -7011,7 +7489,7 @@ interface EditorAPI {
 	scratchDiscard(token: string): boolean;
 	/**
 	* Publish a staging directory as the installed package `<kind>/<name>`,
-	* where `kind` is one of `plugin`, `theme`, `language` or `bundle`. Any
+	* where `kind` is one of `plugin`, `theme`, `language`, `bundle` or `font`. Any
 	* existing install under that name is moved aside, the new package is put
 	* in its place, and only then does the old one go to the system trash, so an
 	* upgrade is recoverable. If the new package cannot be put in place, the old
@@ -7194,7 +7672,10 @@ interface EditorAPI {
 	* 
 	* Throws if an option is unknown, a field type is not one of those, or
 	* `default` is not a map of entries whose fields match `value`.
-	* Returns the current value (user-set if present, otherwise `default`).
+	* Returns the current value: `default`, with the entries the user set
+	* read over it by name (an entry of the same name replaces the
+	* default's; the others are added). `getPluginConfig()` reads the map
+	* the same way.
 	*/
 	defineConfigMap(name: string, options: {
 		default: Record<string, Record<string, unknown>>;
@@ -7286,8 +7767,11 @@ interface EditorAPI {
 	*/
 	reloadGrammars(): Promise<void>;
 	/**
-	* Get the directory where this plugin's files are stored.
-	* For package plugins this is `<plugins_dir>/packages/<plugin_name>/`.
+	* Get the directory where this plugin's files are stored: for an
+	* installed package's plugin, the package's folder (a bundle's, for a
+	* plugin in a bundle); for a plugin file outside any package, the
+	* folder it is in. A plugin not loaded from a file (from a buffer)
+	* gets `<plugins_dir>/packages/<plugin_name>/`.
 	*/
 	getPluginDir(): string;
 	/**
@@ -8019,6 +8503,32 @@ interface EditorAPI {
 		rows: number;
 	}>;
 	/**
+	* Read an image file as a picture, to show in a buffer with
+	* `placeProgramImage`, without running a program to draw it: an image
+	* a document shows, or the PNG a tool writes its drawing to (a formula
+	* typeset by TeX, a graph laid out by Graphviz). Reads PNG, and GIF
+	* (its first frame), JPEG, WebP and BMP in builds with the
+	* `image-formats` feature (the default).
+	* 
+	* Resolves with a handle to the picture, as `captureProgramImage`'s, and
+	* its size in cells, at most `cols` × `rows`: its own pixel size at the
+	* cell size of the terminal Fresh runs in when that fits, else scaled
+	* down to fit, keeping its aspect. It is drawn as kitty graphics, sixel
+	* or colored half blocks, whichever that terminal can show. Rejects with
+	* why there is none: the file can't be read, is too large, or is not an
+	* image of a format read, or the terminal shows no images
+	* (`terminal.graphics`).
+	* 
+	* @param path - The image file, on this computer
+	* @param cols - Columns of room for the picture
+	* @param rows - Rows of room for the picture
+	*/
+	loadImageFile(path: string, cols: number, rows: number): Promise<{
+		handle: number;
+		cols: number;
+		rows: number;
+	}>;
+	/**
 	* Let go of a handle from `captureProgramImage` once it will not be
 	* placed again. A picture already shown with it stays shown. Handles not
 	* let go are kept until many newer ones push the least recently used
@@ -8291,6 +8801,16 @@ interface EditorAPI {
 	* it, as `focus_key`.
 	*/
 	getPanelFocusKey(panelId: number): string;
+	/**
+	* Whether one of this plugin's sidebar sections (`mountSidebarSection`)
+	* is on screen: the sidebar is showing, the section is open rather than
+	* collapsed to its header, and its scope is the active window's or
+	* buffer's. A section can be mounted and still out of sight — the
+	* sidebar hidden — so a command that toggles one asks this before
+	* taking it away: there, the user wants it shown (`floatingPanelControl`
+	* `"reveal"`). `false` for a panel that is not a mounted section.
+	*/
+	isSidebarSectionShown(panelId: number): boolean;
 	/**
 	* Get the active window's editor mode (see `setEditorMode`)
 	*/
@@ -8873,6 +9393,16 @@ interface EditorAPI {
 	*/
 	showActionPopup(opts: ActionPopupOptions): boolean;
 	/**
+	* Close an action popup
+	* 
+	* Closes the popups shown with `showActionPopup` under this `id`,
+	* on a buffer or over every buffer, when what they say no longer
+	* holds. No `action_popup_result` is fired for them.
+	* 
+	* @param id - The `id` the popup was shown with
+	*/
+	closeActionPopup(id: string): boolean;
+	/**
 	* Ask a question in the editor's confirmation dialog
 	* 
 	* The dialog is the one the editor asks its own questions in (quit with
@@ -9346,11 +9876,12 @@ interface EditorAPI {
 	* folder — or, when that folder no longer exists, in the folder
 	* the editor itself was started in.
 	* 
-	* Optional 4th argument `stderrTo: string` writes the child's stderr
-	* into the named file on this computer as it arrives, instead of
-	* collecting it: a log the user can watch while the process runs.
+	* Optional 4th argument `stderrTo: string` appends the child's stderr
+	* to the named file on this computer (created if missing) as it
+	* arrives, instead of collecting it: a log the user can watch while
+	* the process runs, after anything the plugin wrote there first.
 	* The resolved `SpawnResult.stderr` is empty in that case, unless the
-	* file could not be created.
+	* file could not be opened.
 	*/
 	spawnHostProcess(command: string, args: string[], cwd?: string, stderrTo?: string): ProcessHandle<SpawnResult>;
 	/**
@@ -9495,6 +10026,46 @@ interface EditorAPI {
 	* Rejects when either buffer is binary or in large-file mode.
 	*/
 	compareBuffers(leftId: number, rightId: number): Promise<CompareResult>;
+	/**
+	* Shape paragraphs of styled text in this computer's fonts, for a page
+	* the plugin lays out itself (async): each paragraph cut where its
+	* lines may break, each piece shaped into glyphs (in the first of its
+	* style's families that has them, else another installed font that
+	* has), with the white space after it, its direction level, and where
+	* its words may be hyphenated. The paragraph's runs name their fonts
+	* by index into `fonts`, which `typesetRender` draws with; with
+	* `images`, their sizes in pixels too.
+	* 
+	* The fonts are listed on the first call, off the editor's thread.
+	* Rejects in a build without the typesetter (`typesetFonts` says
+	* whether there is one).
+	* @param request - The styles, paragraphs and images to measure
+	*/
+	typesetMeasure(request: TypesetMeasureRequest): Promise<TypesetMeasureResult>;
+	/**
+	* Write pages laid out with `typesetMeasure`'s runs (async): as a PDF,
+	* returned base64 (with `pdf`), its fonts embedded with only the glyphs
+	* used, its text copying out as it reads, its links, outline, title and
+	* language; and with `preview`, one page drawn as a PNG to a file on
+	* this computer, from the same items, for a preview.
+	* 
+	* Rejects when a page names no font `typesetMeasure` gave, and in a
+	* build without the typesetter.
+	* 
+	* @param request - The pages, and what to make of them
+	*/
+	typesetRender(request: TypesetRenderRequest): Promise<TypesetRenderResult>;
+	/**
+	* The font families the typesetter can set text in (async): those
+	* installed on this computer and those in Fresh's own font folder
+	* (`dir`, in the config folder), by name, sorted. A font file put
+	* there, or a `font` package installed (`installScratch(token,
+	* "font", name, "")`, which lands in `dir/packages/<name>`), is found
+	* on the next call. `typesetter` is false in a build without the
+	* typesetter (no families then, and `typesetMeasure` and
+	* `typesetRender` reject).
+	*/
+	typesetFonts(): Promise<TypesetFontList>;
 	/**
 	* Replace the bytes `start..end` of a buffer with `text`, as one edit
 	* and one undo step (async). Resolves `true` once applied; `false`,
@@ -9722,13 +10293,25 @@ interface EditorAPI {
 	* 
 	* @param command - Program name (searched in PATH) or absolute path
 	* @param args - Command arguments (each array element is one argument)
-	* @param cwd - Working directory; omit it to use the editor's working directory
+	* @param cwd - Working directory; omit it (or pass "") to use the editor's working directory
+	* @param stdin - Give the process a stdin to write to with `writeProcessStdin`, for a
+	* server that reads requests (a language server); otherwise it reads nothing
 	*/
-	spawnBackgroundProcess(command: string, args: string[], cwd?: string): ProcessHandle<BackgroundProcessResult>;
+	spawnBackgroundProcess(command: string, args: string[], cwd?: string, stdin?: boolean): ProcessHandle<BackgroundProcessResult>;
 	/**
 	* Kill a background process
 	*/
 	killBackgroundProcess(processId: number): boolean;
+	/**
+	* Write `data` to the stdin of a background process spawned with
+	* `stdin` set, in the order written. Returns false when it could not be
+	* queued; data for a process without a stdin, or one that has exited, is
+	* dropped.
+	* 
+	* @param processId - `processId` of a spawnBackgroundProcess handle
+	* @param data - Text to write, as UTF-8
+	*/
+	writeProcessStdin(processId: number, data: string): boolean;
 	/**
 	* Create a new terminal in a split (async, returns TerminalResult)
 	* 
@@ -9810,9 +10393,12 @@ interface EditorAPI {
 	*/
 	getCurrentLocale(): string;
 	/**
-	* Load a plugin from a file path (async)
+	* Load a plugin from a file path (async). `packageDir` is the folder
+	* of the installed package the file is an entry of, which the
+	* plugin's `getPluginDir()` then answers with; without it, the folder
+	* the file is in.
 	*/
-	loadPlugin(path: string): Promise<boolean>;
+	loadPlugin(path: string, packageDir?: string): Promise<boolean>;
 	/**
 	* Unload a plugin by name (async)
 	*/
@@ -10023,6 +10609,13 @@ interface HookEventMap {
 	plugins_loaded: Record<string, never>;
 	ready: Record<string, never>;
 	focus_gained: Record<string, never>;
+	/**
+	* Whether pictures are drawn in pixels (`editor.terminalDrawsPixels()`)
+	* changed: the terminal answered how it draws images, the session's client
+	* in use changed, or `terminal.graphics` was changed. Read the new value
+	* with `editor.terminalDrawsPixels()`.
+	*/
+	terminal_graphics_changed: Record<string, never>;
 	authority_changed: {
 		label: string;
 	};
@@ -10237,6 +10830,23 @@ interface HookEventMap {
 				role: "header" | "delimiter" | "row";
 				first_row: boolean;
 				last: boolean;
+			};
+			/** This line's place in a block that runs over several lines: a Typst
+			* formula (`kind: "math"`, `$ … $`) or a call whose arguments do, or a
+			* code block (`kind: "code"`, `#figure(` … `)`, `#{` … `}`). `role` is
+			* `"open"` where the block starts, `"close"` where it ends, `"body"` in
+			* between; a block that opens and closes on one line gives that line
+			* none, and a line where one ends and the next starts (`) #g(`) is the
+			* new one's `"open"`. Where blocks nest, the outermost is reported: a
+			* content block among a call's arguments (`caption: [ … ]`) is part of
+			* the call, while content trailing it (`#align(center)[ … ]`) is no
+			* block.
+			*
+			* Like `region`, absent both for ordinary lines and when the state could
+			* not be resolved: treat absence as *unknown*. */
+			block?: {
+				kind: "math" | "code";
+				role: "open" | "body" | "close";
 			};
 		}[];
 		/** Buffer version these byte ranges were captured at. Pass back to

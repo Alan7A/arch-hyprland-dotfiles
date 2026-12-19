@@ -23,15 +23,17 @@ My personal Arch Linux + Hyprland setup. This repository contains my versioned d
 
 | Category | Packages |
 |----------|----------|
-| **Window Manager** | `hyprland` and ecosystem (`hyprpicker`, `hyprshot`, `hyprlock`, `hypridle`, `hyprpaper`, `hyprcursor`, `hyprsunset`, `hyprpolkitagent`, `xdg-desktop-portal-hyprland`, `hyprqt6engine`) |
-| **Terminal & Shell** | `kitty`, `zsh`, `oh-my-zsh`, `fresh-editor-bin`, `paru`, `quickshell`, `noctalia-shell` |
-| **Application Launcher** | `vicinae` |
-| **File Managers** | `luciole`, `yazi` |
-| **Image Viewer** | `hypriv` |
-| **System Utilities** | `omasnap` `disktree-bin` `fastfetch`, `playerctl`, `openlogi-bin`, `kdeconnect`, `omarchy-flux`  |
-| **Appearance** | `breezex-cursor-theme`, `numix-circle-icon-theme-git`, `ttf-fira-sans`, `gtk-engine-murrine`, `nwg-look`, `qt5-wayland`, `ttf-jetbrains-mono-nerd`  |
-| **OCR** | `tesseract` with languages `tesseract-data-eng`, `tesseract-data-spa` |
-| **Miscellaneous** | `stow`, `protonplus`, `steam` |  
+| **Desktop** | `hyprland`, `noctalia` (shell, lock screen, idle management, wallpaper and Polkit), `hyprcursor`, `hyprsunset`, `xdg-desktop-portal-hyprland` |
+| **Terminal & Shell** | `kitty`, `zsh`, Oh My Zsh, Powerlevel10k, `keychain`, `zoxide`, `eza` |
+| **Editors** | `fresh-editor-bin`, `visual-studio-code-bin`, [stet](https://github.com/Alan7A/Stet) |
+| **Application Launcher & Clipboard** | `vicinae-bin` |
+| **File Managers** | `luciole` (default), `yazi` (in Kitty) |
+| **Screenshots & OCR** | `omasnap-bin`, `tesseract`, `tesseract-data-eng`, `tesseract-data-spa` |
+| **Media** | `hypriv`, `mpv`, `playerctl`, `cava` |
+| **System Utilities** | `paru`, `stow`, `fastfetch`, `btop`, `disktree-bin` |
+| **Devices & Connectivity** | `openlogi-bin`, `upower`, `kdeconnect`, `omarchy-flux` |
+| **Appearance** | `breezex-cursor-theme`, `numix-circle-icon-theme-git`, `ttf-fira-sans`, `ttf-jetbrains-mono-nerd`, `nwg-look`, `bongocat` |
+| **Gaming** | `steam`, `protonplus` |
 
 ### Flatpak
 
@@ -58,21 +60,21 @@ paru -S --noconfirm \
   hyprland \
   hyprcursor \
   hyprsunset \
-  hyprpolkitagent \
   xdg-desktop-portal-hyprland \
   hyprland-qtutils \
   qt5-wayland \
   qt6-wayland \
   hyprqt6engine \
-  noctalia-shell \
+  noctalia
 
 # Terminal and system tools
 paru -S --noconfirm \
   fresh-editor-bin \
   fastfetch \
-  openlogi-bin \
   playerctl \
   stow \
+  kitty \
+  keychain \
   zsh \
   btop \
   vicinae-bin \
@@ -89,7 +91,10 @@ paru -S --noconfirm \
   disktree-bin \
   tesseract \
   tesseract-data-eng \
-  tesseract-data-spa \
+  tesseract-data-spa
+
+# Peripheral battery monitor
+paru -S --needed upower libnotify python-dbus python-gobject adwaita-icon-theme openlogi-bin
 
 # Programs
 paru -S --noconfirm \
@@ -103,7 +108,7 @@ paru -S --noconfirm \
   mpv \
   hypriv \
   steam \
-  protonplus \
+  protonplus
 
 # Appearance
 paru -S --noconfirm \
@@ -115,6 +120,26 @@ paru -S --noconfirm \
   bongocat \
   adw-gtk-theme \
   nwg-look
+```
+
+#### Stet (personal fork)
+
+Install or update [my Stet fork](https://github.com/Alan7A/Stet) from the latest GitHub release on Arch Linux (x86_64).
+
+```sh
+curl -fLO https://github.com/Alan7A/Stet/releases/latest/download/stet-x86_64.pkg.tar.zst && \
+  sudo pacman -U ./stet-x86_64.pkg.tar.zst
+```
+
+To build and install the package from source instead, run the following after installing `base-devel` and Git in step 1.
+
+```sh
+sudo pacman -S --needed python
+git clone https://github.com/Alan7A/Stet.git ~/Stet
+cd ~/Stet
+python3 tools/package-source.py
+cd .local/package
+makepkg -si
 ```
 
 ### 3. Install Flatpak and Applications
@@ -129,7 +154,7 @@ flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flat
 # Install applications
 flatpak install flathub \
   io.missioncenter.MissionCenter \
-  com.github.wwmm.easyeffects \
+  com.github.wwmm.easyeffects
 ```
 
 ### Appimages
@@ -140,11 +165,18 @@ Add these repos to the CachyOS package installer (AppImage)
 ### 4. Clone and Apply Dotfiles
 
 ```sh
-git clone https://github.com/Alan7A/fedora-post-install.git ~/dotfiles && \
-cd ~/dotfiles && \
-stow .
+git clone https://github.com/Alan7A/arch-hyprland-dotfiles.git ~/dotfiles
+cd ~/dotfiles
+stow --simulate --verbose --no-folding .
 ```
 
+Review the simulation before applying changes. If Stow reports a conflict, compare the existing file in your home directory with its counterpart in the repository. Back up the existing file outside the repository and merge any changes you want to keep. Move only the conflicting file out of the way, then repeat the simulation.
+
+Once the simulation reports no conflicts, run the following from `~/dotfiles`. The `--no-folding` option keeps directories such as `~/.config` as real directories and links individual files.
+
+```sh
+stow --no-folding .
+```
 
 ### 5. Change Default Shell to Zsh
 
@@ -155,14 +187,14 @@ chsh -s /usr/bin/zsh
 ### 6. Install Oh-My-Zsh and plugins
 
 ```sh
-# Install Oh-My-Zsh
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+# Preserve the Stow-managed .zshrc and finish installing plugins before starting Zsh.
+KEEP_ZSHRC=yes RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 # Powerlevel10k theme
 git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
 # zsh-autosuggestions
-git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
+git clone https://github.com/zsh-users/zsh-autosuggestions "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-autosuggestions"
 # zsh-syntax-highlighting
-git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
+git clone https://github.com/zsh-users/zsh-syntax-highlighting.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting"
 ```
 
 ### 7. Set Luciole as the default file manager and file picker
@@ -209,6 +241,26 @@ Reload the portal, then restart an application that uses the FileChooser portal 
 ```sh
 systemctl --user restart xdg-desktop-portal.service
 ```
+
+### 8. Enable Flux and the peripheral battery monitor
+
+Run these commands as your desktop user in a Hyprland session. Pair the P87-3 over Bluetooth and connect the MX Master 3S via Logi Bolt.
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now fluxd.service peripheral-battery.timer peripheral-battery-tray.service
+```
+
+To verify both readings, run the following commands. OpenLogi can read the receiver directly. If you want to disable its background agent permanently, run `systemctl --user disable --now openlogi-agent.service` first.
+
+```bash
+systemctl --user start peripheral-battery.service
+journalctl --user -u peripheral-battery.service -n 5 --no-pager
+```
+
+In Noctalia’s tray drawer, hover over the battery icon for both levels or
+left-click to refresh. Checks run every 15 minutes and resume at login.
+Each device alerts once at 20% or below and resets above 25%.
 
 ### Troubleshooting
 
@@ -272,28 +324,3 @@ sudo firewall-cmd --reload
   sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/bobafetthotmail/refind-theme-regular/master/install.sh)"
   ```
   - Large icon size
-
-## Peripheral batteries
-
-Pair the P87-3 over Bluetooth and connect the MX Master 3S via Logi Bolt.
-`install.sh` sets up the monitor. To install all dotfiles manually on Arch, run
-these commands as your desktop user from `~/dotfiles`:
-
-```bash
-paru -S --needed stow upower libnotify python-dbus python-gobject adwaita-icon-theme openlogi-bin
-stow --no-folding .
-systemctl --user daemon-reload
-systemctl --user enable --now peripheral-battery.timer peripheral-battery-tray.service
-```
-
-OpenLogi can read the receiver directly. To verify both readings without its agent:
-
-```bash
-systemctl --user disable --now openlogi-agent.service
-systemctl --user start peripheral-battery.service
-journalctl --user -u peripheral-battery.service -n 5 --no-pager
-```
-
-In Noctalia’s tray drawer, hover over the battery icon for both levels or
-left-click to refresh. Checks run every 15 minutes and resume at login.
-Each device alerts once at 20% or below and resets above 25%.
