@@ -20,7 +20,7 @@ fi
 cd ~/dotfiles
 
 echo -e "${GREEN}==> Applying dotfiles using stow...${NC}"
-stow .
+stow --no-folding .
 
 echo -e "${GREEN}==> Installing paru AUR helper...${NC}"
 if ! command -v paru &> /dev/null; then
@@ -39,7 +39,10 @@ paru -S --noconfirm --needed \
   xcursor-breeze numix-circle-icon-theme-git clipse \
   hyprpicker hyprcursor hyprsunset \
   gtk-engine-murrine wf-recorder ttf-fira-sans playerctl stow zsh ttf-meslo-nerd \
-  kdeconnect
+  kdeconnect upower libnotify python-dbus python-gobject adwaita-icon-theme openlogi-bin
+
+systemctl --user daemon-reload
+systemctl --user enable --now peripheral-battery.timer peripheral-battery-tray.service
 
 echo -e "${GREEN}==> Installing Flatpak and configuring Flathub...${NC}"
 sudo pacman -S --noconfirm flatpak

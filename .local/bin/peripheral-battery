@@ -1,0 +1,75 @@
+#!/usr/bin/python3
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(os.environ["XDG_RUNTIME_DIR"]) / "peripheral-battery"
+STATUS = ROOT / "status.json"
+
+
+def run(*args):
+    return subprocess.check_output(args, text=True, timeout=20,
+                                   env=dict(os.environ, LC_ALL="C.UTF-8"))
+
+
+def keyboard():
+    for block in run("upower", "-d").split("Device:"):
+        if re.search(r"(?m)^ +model: +P87-3 *$", block):
+            if re.search(r"present: +no", block):
+                break
+            return int(re.search(r"percentage: +([0-9]+)%", block)[1]), bool(
+                re.search(r"state: +(charging|fully-charged|pending-charge)", block))
+    return None, False
+
+
+def mouse():
+    for line in run("openlogi", "list").splitlines():
+        if "MX Master 3S (" in line and "●" in line:
+            return int(re.search(r"battery=(\d+)%", line)[1]), bool(
+                re.search(r"\b(charging|charged|full)\b", line, re.I))
+    return None, False
+
+
+def read_status():
+    try:
+        return json.loads(STATUS.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def refresh():
+    data = read_status()
+    for name, reader in [("P87-3", keyboard), ("MX Master 3S", mouse)]:
+        alerted = data.get(name, {}).get("alerted", False)
+        try:
+            level, charging = reader()
+            label = "Disconnected" if level is None else f"{level}%"
+            if charging:
+                label += " (charging)"
+        except (subprocess.SubprocessError, OSError, TypeError, ValueError) as error:
+            print(name, error, file=sys.stderr)
+            level, charging, label = None, False, "Unavailable"
+        if level is not None:
+            if level > 25:
+                alerted = False
+            elif level <= 20 and not charging and not alerted:
+                try:
+                    run("notify-send", "-a", "Peripheral Batteries", "-i",
+                        "battery-caution-symbolic", "Low battery",
+                        f"{name} has {level}% remaining.")
+                    alerted = True
+                except (OSError, subprocess.SubprocessError) as error:
+                    print(error, file=sys.stderr)
+        print(name, label)
+        data[name] = dict(level=level, label=label, alerted=alerted)
+    temp = STATUS.with_suffix(".tmp")
+    temp.write_text(json.dumps(data))
+    temp.replace(STATUS)
+
+
+if __name__ == "__main__":
+    ROOT.mkdir(mode=0o700, exist_ok=True)
+    refresh()

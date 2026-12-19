@@ -26,18 +26,16 @@ My personal Arch Linux + Hyprland setup. This repository contains my versioned d
 | **Window Manager** | `hyprland` and ecosystem (`hyprpicker`, `hyprshot`, `hyprlock`, `hypridle`, `hyprpaper`, `hyprcursor`, `hyprsunset`, `hyprpolkitagent`, `xdg-desktop-portal-hyprland`, `hyprqt6engine`) |
 | **Terminal & Shell** | `kitty`, `zsh`, `oh-my-zsh`, `fresh-editor-bin`, `paru`, `quickshell`, `noctalia-shell` |
 | **Application Launcher** | `vicinae` |
-| **File Managers** | `luciole-git` (default), `yazi` (Super+F in Kitty) |
-| **Image Viewer** | `hypriv` (default) |
-| **System Utilities** | [omasnap](https://github.com/tobi/omasnap), `fastfetch`, `playerctl`, `solaar`, `kdeconnect`, `nautilus-admin-gtk4`, `nautilus-image-converter`, `nautilus-open-any-terminal`  |
-| **Appearance** | `breezex-cursor-theme`, `numix-circle-icon-theme-git`, `ttf-fira-sans`, `gtk-engine-murrine`, `nwg-look`, `qt5-wayland`, `ttf-cascadia-mono-nerd`  |
+| **File Managers** | `luciole`, `yazi` |
+| **Image Viewer** | `hypriv` |
+| **System Utilities** | `omasnap` `disktree-bin` `fastfetch`, `playerctl`, `openlogi-bin`, `kdeconnect`, `omarchy-flux`  |
+| **Appearance** | `breezex-cursor-theme`, `numix-circle-icon-theme-git`, `ttf-fira-sans`, `gtk-engine-murrine`, `nwg-look`, `qt5-wayland`, `ttf-jetbrains-mono-nerd`  |
 | **OCR** | `tesseract` with languages `tesseract-data-eng`, `tesseract-data-spa` |
-| **Miscellaneous** | `stow` | `protonplus` |  
+| **Miscellaneous** | `stow`, `protonplus`, `steam` |  
 
 ### Flatpak
 
 - Mission Center
-- Gnome Music
-- Celulloid
 - Easy Effects
 
 ## 🛠️ Manual Installation
@@ -76,17 +74,19 @@ paru -S --noconfirm \
   playerctl \
   stow \
   zsh \
-  nautilus-open-any-terminal \
+  btop \
   vicinae-bin \
   zoxide \
   eza \
   kdeconnect \
+  omarchy-flux \
   yazi \
   luciole \
   7zip \
   resvg \
   cava \
   omasnap-bin \
+  disktree-bin \
   tesseract \
   tesseract-data-eng \
   tesseract-data-spa \
@@ -102,6 +102,7 @@ paru -S --noconfirm \
   obsidian-bin \
   mpv \
   hypriv \
+  steam \
   protonplus \
 
 # Appearance
@@ -111,7 +112,6 @@ paru -S --noconfirm \
   gtk-engine-murrine \
   ttf-fira-sans \
   ttf-jetbrains-mono-nerd \
-  ttf-cascadia-mono-nerd \
   bongocat \
   adw-gtk-theme \
   nwg-look
@@ -129,9 +129,13 @@ flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flat
 # Install applications
 flatpak install flathub \
   io.missioncenter.MissionCenter \
-  org.gnome.Music \
   com.github.wwmm.easyeffects \
 ```
+
+### Appimages
+Add these repos to the CachyOS package installer (AppImage)
+- https://github.com/pingdotgg/t3code
+- https://github.com/anomalyco/darkline
 
 ### 4. Clone and Apply Dotfiles
 
@@ -268,3 +272,28 @@ sudo firewall-cmd --reload
   sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/bobafetthotmail/refind-theme-regular/master/install.sh)"
   ```
   - Large icon size
+
+## Peripheral batteries
+
+Pair the P87-3 over Bluetooth and connect the MX Master 3S via Logi Bolt.
+`install.sh` sets up the monitor. To install all dotfiles manually on Arch, run
+these commands as your desktop user from `~/dotfiles`:
+
+```bash
+paru -S --needed stow upower libnotify python-dbus python-gobject adwaita-icon-theme openlogi-bin
+stow --no-folding .
+systemctl --user daemon-reload
+systemctl --user enable --now peripheral-battery.timer peripheral-battery-tray.service
+```
+
+OpenLogi can read the receiver directly. To verify both readings without its agent:
+
+```bash
+systemctl --user disable --now openlogi-agent.service
+systemctl --user start peripheral-battery.service
+journalctl --user -u peripheral-battery.service -n 5 --no-pager
+```
+
+In Noctalia’s tray drawer, hover over the battery icon for both levels or
+left-click to refresh. Checks run every 15 minutes and resume at login.
+Each device alerts once at 20% or below and resets above 25%.

@@ -1,0 +1,12 @@
+[Unit]
+Description=Peripheral battery tray indicator
+PartOf=graphical-session.target
+After=dbus.service
+
+[Service]
+ExecStart=%h/.local/bin/peripheral-battery-tray
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

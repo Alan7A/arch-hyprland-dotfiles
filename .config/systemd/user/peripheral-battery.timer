@@ -1,0 +1,10 @@
+[Unit]
+Description=Check peripheral batteries every 15 minutes
+
+[Timer]
+OnActiveSec=5s
+OnUnitActiveSec=15min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

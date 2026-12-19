@@ -1,0 +1,85 @@
+#!/usr/bin/python3
+import json
+import os
+from pathlib import Path
+import subprocess
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import Gio, GLib
+
+ITEM = "org.kde.StatusNotifierItem"
+WATCHER = "org.kde.StatusNotifierWatcher"
+PROPS = "org.freedesktop.DBus.Properties"
+ROOT = Path(os.environ["XDG_RUNTIME_DIR"]) / "peripheral-battery"
+
+
+class Indicator(dbus.service.Object):
+    def __init__(self, bus):
+        super().__init__(bus, "/StatusNotifierItem")
+        self.props = dict(Category="Hardware", Id="peripheral-battery",
+                          Status="Active", ItemIsMenu=False,
+                          Menu=dbus.ObjectPath("/NO_DBUSMENU"),
+                          IconPixmap=dbus.Array([], signature="(iiay)"))
+        ROOT.mkdir(mode=0o700, exist_ok=True)
+        self.monitor = Gio.File.new_for_path(str(ROOT)).monitor_directory(
+            Gio.FileMonitorFlags.NONE, None)
+        self.monitor.connect("changed", self.update)
+        self.update()
+        self.watch = bus.watch_name_owner(WATCHER, self.register)
+
+    def register(self, owner):
+        if owner:
+            proxy = self.connection.get_object(owner, "/StatusNotifierWatcher",
+                                               introspect=False)
+            proxy.RegisterStatusNotifierItem("/StatusNotifierItem", dbus_interface=WATCHER,
+                                             reply_handler=lambda: None, error_handler=print)
+
+    def update(self, *args):
+        try:
+            data = json.loads((ROOT / "status.json").read_text())
+        except FileNotFoundError:
+            data = {}
+        levels = [d["level"] for d in data.values() if d["level"] is not None]
+        icon = (f"battery-level-{min(levels) // 10 * 10}-symbolic"
+                if levels else "battery-missing-symbolic")
+        title = " · ".join(f"{name}: {d['label']}" for name, d in data.items())
+        title = title or "Checking peripheral batteries…"
+        if title == self.props.get("Title"):
+            return
+        tip = dbus.Struct(("", self.props["IconPixmap"], "", ""), signature="sa(iiay)ss")
+        self.props.update(Title=title, IconName=icon, ToolTip=tip)
+        self.NewIcon()
+        self.NewTitle()
+        self.NewToolTip()
+
+    @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, interface):
+        return self.props if interface == ITEM else {}
+
+    @dbus.service.method(PROPS, in_signature="ss", out_signature="v")
+    def Get(self, interface, key):
+        return self.GetAll(interface)[key]
+
+    @dbus.service.method(ITEM, in_signature="ii", out_signature="")
+    def Activate(self, x, y):
+        subprocess.run(["systemctl", "--user", "start", "--no-block",
+                        "peripheral-battery.service"], check=True)
+
+    @dbus.service.signal(ITEM)
+    def NewIcon(self):
+        pass
+
+    @dbus.service.signal(ITEM)
+    def NewTitle(self):
+        pass
+
+    @dbus.service.signal(ITEM)
+    def NewToolTip(self):
+        pass
+
+
+DBusGMainLoop(set_as_default=True)
+indicator = Indicator(dbus.SessionBus())
+GLib.MainLoop().run()
