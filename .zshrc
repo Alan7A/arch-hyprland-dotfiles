@@ -107,7 +107,7 @@ fi
 # For a full list of active aliases, run `alias`.
 #
 # Example aliases
-alias up="topgrade"
+alias up="paru -Syu; flatpak update"
 alias android-emu="emulator -avd Pixel7 -gpu host"
 alias switchjava="sudo alternatives --config java"
 alias ga="git add ."

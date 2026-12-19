@@ -31,7 +31,7 @@ My personal Arch Linux + Hyprland setup. This repository contains my versioned d
 | **System Utilities** | [omasnap](https://github.com/tobi/omasnap), `fastfetch`, `playerctl`, `solaar`, `kdeconnect`, `nautilus-admin-gtk4`, `nautilus-image-converter`, `nautilus-open-any-terminal`  |
 | **Appearance** | `breezex-cursor-theme`, `numix-circle-icon-theme-git`, `ttf-fira-sans`, `gtk-engine-murrine`, `nwg-look`, `qt5-wayland`, `ttf-cascadia-mono-nerd`  |
 | **OCR** | `tesseract` with languages `tesseract-data-eng`, `tesseract-data-spa` |
-| **Miscellaneous** | `stow` |    
+| **Miscellaneous** | `stow` | `protonplus` |  
 
 ### Flatpak
 
@@ -72,7 +72,7 @@ paru -S --noconfirm \
 paru -S --noconfirm \
   fresh-editor-bin \
   fastfetch \
-  solaar \
+  openlogi-bin \
   playerctl \
   stow \
   zsh \
@@ -82,11 +82,10 @@ paru -S --noconfirm \
   eza \
   kdeconnect \
   yazi \
-  luciole-git \
+  luciole \
   7zip \
   resvg \
   cava \
-  topgrade \
   omasnap-bin \
   tesseract \
   tesseract-data-eng \
@@ -103,6 +102,7 @@ paru -S --noconfirm \
   obsidian-bin \
   mpv \
   hypriv \
+  protonplus \
 
 # Appearance
 paru -S --noconfirm \
